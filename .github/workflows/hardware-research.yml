@@ -1,0 +1,54 @@
+name: A2 Core hardware research
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "docs/**"
+      - "scripts/**"
+      - ".github/workflows/hardware-research.yml"
+  pull_request:
+    paths:
+      - "docs/**"
+      - "scripts/**"
+      - ".github/workflows/hardware-research.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate-and-package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validate research documents
+        run: python scripts/validate_hardware_inventory.py
+
+      - name: Package hardware research
+        run: |
+          mkdir -p research-output
+          cp docs/hardware-inventory-template.md research-output/
+          cp docs/a2corelte-upstream-findings.md research-output/
+          cp docs/source-review-checklist.md research-output/
+          {
+            echo "# SM-A260G / a2corelte research snapshot"
+            echo
+            echo "Generated from checked-in research notes. This job does not probe a phone, build XNU, or verify proprietary iOS components."
+            echo
+            echo "## Scope"
+            echo "Target requested: Samsung Galaxy A2 Core SM-A260G. Upstream Linux sources identify the device family/codename a2corelte; exact regional board equivalence still needs confirmation."
+          } > research-output/README.md
+
+      - name: Upload research artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: a2core-hardware-research
+          path: research-output/
+          if-no-files-found: error
